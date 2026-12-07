@@ -76,8 +76,11 @@ The plugin adds three routes: `/paypal-smart-create`, `/paypal-smart-capture` an
 
 ## Version history
 
-- **0.5** (2026-11-23): current release, tested with Vvveb 1.0.9.0 and the Oct 2026 Landing theme. Earlier
-  versions were development releases.
+- **0.6** (2026-12-07): current release. Fixes blank customer name, total and addresses in the order
+  confirmation email when the shop's order number format has leading zeros (e.g. `004816`), and the
+  "Email message required!" error from the new order notification.
+- **0.5** (2026-11-23): tested with Vvveb 1.0.9.0 and the Oct 2026 Landing theme. Earlier versions were
+  development releases.
 
 
 ## Licence

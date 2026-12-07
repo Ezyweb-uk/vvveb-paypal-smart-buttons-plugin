@@ -392,7 +392,7 @@ class Index extends Base {
 			$loaded = 'n/a';
 
 			try {
-				$component = new \Vvveb\Component\Order(['order_id' => $orderId, 'customer_order_id' => $orderData['customer_order_id'] ?? null]);
+				$component = new \Vvveb\Component\Order(['order_id' => $orderId]);
 				$results   = $component->results();
 				$loaded    = 'order=' . (empty($results['order']) ? 'EMPTY' : 'found')
 					. ' products=' . count($results['products'] ?? [])
@@ -966,7 +966,16 @@ class Index extends Base {
 		//flow entirely and these aren't guaranteed present on every core.
 		if (class_exists('Vvveb\System\Notifications') && method_exists('Vvveb\System\Notifications', 'trigger')) {
 			try {
-				\Vvveb\System\Notifications::trigger('order.new', $checkoutInfo + ['order_id' => $orderId]);
+				//core's checkout.php passes subject + message: the email provider
+				//uses message as the body and Email::send() refuses an empty one
+				//("Email message required!")
+				$notifyTitle = sprintf(__('Order confirmation #%s'), $orderData['customer_order_id'] ?? $orderId);
+
+				\Vvveb\System\Notifications::trigger('order.new', [
+					'subject'  => $notifyTitle,
+					'message'  => $notifyTitle,
+					'order_id' => $orderId,
+				] + $checkoutInfo);
 			} catch (\Throwable $e) {
 			}
 		}
@@ -999,8 +1008,12 @@ class Index extends Base {
 		$cart->empty();
 		CacheManager::clearObjectCache('component', 'notifications');
 
-		$this->request->request['order_id']          = $orderId;
-		$this->request->request['customer_order_id'] = $orderData['customer_order_id'] ?? '';
+		//load the order by order_id only, as core checkout.php does. The
+		//customer_order_id held in memory can differ from the stored one: core
+		//saves a zero padded id such as 004816 as the number 4816, so filtering
+		//on it found no order and the email came out blank
+		$this->request->request['order_id'] = $orderId;
+		unset($this->request->request['customer_order_id']);
 
 		try {
 			$title = sprintf(__('Order confirmation #%s'), $orderData['customer_order_id'] ?? $orderId);
