@@ -862,6 +862,25 @@ class Index extends Base {
 			}
 		}
 
+		//themes ask for the name once (first_name/last_name outside the address); core's
+		//checkout copies it into the billing address, do the same so the order's billing and
+		//shipping names (order emails, admin, invoices) aren't empty
+		if (isset($checkoutInfo['billing_address']) && is_array($checkoutInfo['billing_address'])) {
+			foreach (['first_name', 'last_name'] as $field) {
+				if (trim((string) ($checkoutInfo['billing_address'][$field] ?? '')) === '') {
+					$checkoutInfo['billing_address'][$field] = $checkoutInfo[$field];
+				}
+			}
+		}
+
+		if (isset($checkoutInfo['shipping_address']) && is_array($checkoutInfo['shipping_address'])) {
+			foreach (['first_name', 'last_name'] as $field) {
+				if (trim((string) ($checkoutInfo['shipping_address'][$field] ?? '')) === '') {
+					$checkoutInfo['shipping_address'][$field] = $checkoutInfo['billing_address'][$field] ?? $checkoutInfo[$field];
+				}
+			}
+		}
+
 		$shippingAddress = $checkoutInfo['shipping_address'] ?? $checkoutInfo['billing_address'] ?? [];
 		$billingAddress  = $checkoutInfo['billing_address'] ?? [];
 		$checkoutInfo   += prefixArrayKeys('shipping_', $shippingAddress);
